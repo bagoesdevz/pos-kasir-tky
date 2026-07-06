@@ -1,0 +1,103 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    function isValidStoreProduct(data) {
+      return data.keys().hasAll(['barcode', 'name', 'purchase_price', 'selling_price', 'current_stock', 'min_stock', 'userId']) &&
+             data.barcode is string && data.barcode.size() <= 100 &&
+             data.name is string && data.name.size() <= 200 &&
+             ( !('category' in data) || (data.category is string && data.category.size() <= 100) ) &&
+             data.purchase_price is number &&
+             data.selling_price is number &&
+             data.current_stock is number &&
+             data.min_stock is number &&
+             data.userId == request.auth.uid;
+    }
+
+    function isValidShift(data) {
+      return data.keys().hasAll(['user_id', 'start_time', 'cash_start', 'status', 'userId']) &&
+             data.user_id is string && data.user_id.size() <= 128 &&
+             data.start_time is string && data.start_time.size() <= 50 &&
+             ( !('end_time' in data) || (data.end_time is string && data.end_time.size() <= 50) ) &&
+             data.cash_start is number &&
+             ( !('cash_end_system' in data) || data.cash_end_system is number ) &&
+             ( !('cash_end_actual' in data) || data.cash_end_actual is number ) &&
+             data.status is string && data.status.size() <= 20 &&
+             data.userId == request.auth.uid;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['shift_id', 'invoice_number', 'total_amount', 'paid_amount', 'payment_method', 'created_at', 'userId']) &&
+             data.shift_id is string && data.shift_id.size() <= 128 &&
+             data.invoice_number is string && data.invoice_number.size() <= 100 &&
+             data.total_amount is number &&
+             data.paid_amount is number &&
+             data.payment_method is string && data.payment_method.size() <= 50 &&
+             data.created_at is string && data.created_at.size() <= 50 &&
+             data.userId == request.auth.uid;
+    }
+
+    function isValidTransactionItem(data) {
+      return data.keys().hasAll(['transaction_id', 'store_product_id', 'name', 'quantity', 'price_at_transaction', 'userId']) &&
+             data.transaction_id is string && data.transaction_id.size() <= 128 &&
+             data.store_product_id is string && data.store_product_id.size() <= 128 &&
+             data.name is string && data.name.size() <= 200 &&
+             data.quantity is number &&
+             data.price_at_transaction is number &&
+             data.userId == request.auth.uid;
+    }
+
+    match /global_products/{productId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /store_products/{productId} {
+      allow read: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(productId) && isValidStoreProduct(incoming()) && incoming().keys().size() <= 8;
+      allow update: if isSignedIn() && isValidId(productId) && isValidStoreProduct(incoming()) && 
+                    existing().userId == request.auth.uid &&
+                    incoming().userId == existing().userId;
+      allow delete: if isSignedIn() && isValidId(productId) && existing().userId == request.auth.uid;
+    }
+
+    match /shifts/{shiftId} {
+      allow read: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(shiftId) && isValidShift(incoming()) && incoming().keys().size() <= 8;
+      allow update: if isSignedIn() && isValidId(shiftId) && isValidShift(incoming()) && 
+                    existing().userId == request.auth.uid &&
+                    incoming().userId == existing().userId;
+      allow delete: if isSignedIn() && isValidId(shiftId) && existing().userId == request.auth.uid;
+    }
+
+    match /transactions/{transactionId} {
+      allow read: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(transactionId) && isValidTransaction(incoming()) && incoming().keys().size() <= 7;
+      allow update: if isSignedIn() && isValidId(transactionId) && isValidTransaction(incoming()) && 
+                    existing().userId == request.auth.uid &&
+                    incoming().userId == existing().userId;
+      allow delete: if isSignedIn() && isValidId(transactionId) && existing().userId == request.auth.uid;
+    }
+
+    match /transaction_items/{itemId} {
+      allow read: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(itemId) && isValidTransactionItem(incoming()) && incoming().keys().size() <= 6;
+      allow update: if false; 
+      allow delete: if isSignedIn() && isValidId(itemId) && existing().userId == request.auth.uid;
+    }
+  }
+}

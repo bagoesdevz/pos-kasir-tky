@@ -1,0 +1,62 @@
+{
+  "project_id": "strange-technique-bdckx",
+  "collections": [
+    {
+      "name": "global_products",
+      "fields": {
+        "barcode": "string",
+        "name": "string",
+        "category": "string"
+      }
+    },
+    {
+      "name": "store_products",
+      "fields": {
+        "barcode": "string",
+        "name": "string",
+        "category": "string?",
+        "purchase_price": "number",
+        "selling_price": "number",
+        "current_stock": "number",
+        "min_stock": "number",
+        "userId": "string"
+      }
+    },
+    {
+      "name": "shifts",
+      "fields": {
+        "user_id": "string",
+        "start_time": "string",
+        "end_time": "string?",
+        "cash_start": "number",
+        "cash_end_system": "number?",
+        "cash_end_actual": "number?",
+        "status": "string",
+        "userId": "string"
+      }
+    },
+    {
+      "name": "transactions",
+      "fields": {
+        "shift_id": "string",
+        "invoice_number": "string",
+        "total_amount": "number",
+        "paid_amount": "number",
+        "payment_method": "string",
+        "created_at": "string",
+        "userId": "string"
+      }
+    },
+    {
+      "name": "transaction_items",
+      "fields": {
+        "transaction_id": "string",
+        "store_product_id": "string",
+        "name": "string",
+        "quantity": "number",
+        "price_at_transaction": "number",
+        "userId": "string"
+      }
+    }
+  ]
+}
